@@ -15,15 +15,9 @@ jobs:
       matrix:
         python-version: ["3.12", "3.15"]
         resolution: ["lowest-direct", "highest"]
-        # exclude:
-        #   - python-version: "3.12"
-        #     resolution: "lowest-direct"
-        #   - python-version: "3.13"
-        #     resolution: "lowest-direct"
-        #   - python-version: "3.14"
-        #     resolution: "lowest-direct"
-        #   - python-version: "3.15"
-        #     resolution: "lowest-direct"
+        exclude:
+          - python-version: "3.15"
+            resolution: "lowest-direct" # only numpy>=2
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
