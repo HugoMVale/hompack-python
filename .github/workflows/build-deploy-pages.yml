@@ -30,17 +30,24 @@ jobs:
         with:
           submodules: recursive
       
-      - name: Install Python
+      - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.14"
 
-      - name: Install uv
-        run: |
-          pip install uv
-          uv --version
+      - name: Set up Fortran
+        uses: fortran-lang/setup-fortran@v1
+        with:
+          compiler: gcc
+          version: 14 
 
-      - name: Install project dependencies
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4
+        with:
+          version: latest-known
+          require-checksums: true
+
+      - name: Build package
         run: |
           uv sync --group docs
 
