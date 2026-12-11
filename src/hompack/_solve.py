@@ -20,7 +20,7 @@ type Method = Literal["normal-flow"]
 _INT_MAX = 2**31 - 1
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class _MethodEntry:
     solve: Callable[[Problem, Any], Outcome]
     options_type: type

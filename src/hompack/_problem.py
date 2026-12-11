@@ -18,7 +18,7 @@ class ProblemKind(enum.IntEnum):
     CURVE = -2
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Problem:
     """Validated problem and the settings common to all methods.
 
@@ -37,7 +37,7 @@ class Problem:
     callback: Callable[[Step], object] | None
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Outcome:
     """What a method reports about a solve."""
 
