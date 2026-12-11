@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12"] #, "3.13", "3.14", "3.15"]
+        python-version: ["3.12", "3.15"]
         resolution: ["lowest-direct", "highest"]
         # exclude:
         #   - python-version: "3.12"
@@ -56,10 +56,6 @@ jobs:
         run: |
           uv run --frozen pytest --cov -v -s --cov-report=xml --junitxml=junit.xml -o junit_family=legacy
           uv run --frozen coverage report
-
-    #   - name: Run example
-    #     run: |
-    #       uv run --frozen ./tests/example5.py
 
       - name: Upload coverage to Codecov
         if: ${{ matrix.python-version == '3.12' }}
