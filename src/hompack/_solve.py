@@ -123,26 +123,26 @@ def find_zero(
 
     Parameters
     ----------
-    f : callable
+    f : Callable[[NDArray[np.float64]], ArrayLike]
         Function `f(x)`, returning an array of shape `(n,)`.
-    x0 : array_like
+    x0 : ArrayLike
         Starting point, of shape `(n,)`.
-    jac : callable, optional
-        Jacobian `jac(x)`, returning an array of shape `(n, n)` with
-        `jac[i, j]` the derivative of `f[i]` with respect to `x[j]`. If None, it is
-        approximated by forward finite differences.
-    method : {"normal-flow"}, optional
+    jac : Callable[[NDArray[np.float64]], ArrayLike] | None
+        Jacobian `jac(x)`, returning an array of shape `(n, n)` with `jac[i, j]` the 
+        derivative of `f[i]` with respect to `x[j]`. If None, it is approximated by 
+        forward finite differences.
+    method : Method
         Curve tracking method.
-    rtol : float, optional
+    rtol : float | None
         Relative tolerance of the solution. Default: 1e-10.
-    atol : float, optional
+    atol : float | None
         Absolute tolerance of the solution. Default: 1e-10.
-    max_steps : int, optional
+    max_steps : int | None
         Maximum number of steps along the curve. Default: 1000.
-    callback : callable, optional
+    callback : Callable[[Step], object] | None
         Called as `callback(step)` with a `Step` after every step along the curve. It can
         raise `StopIteration` to stop the solve.
-    options : NormalFlowOptions, optional
+    options : NormalFlowOptions | None
         Settings specific to `method`.
 
     Returns
@@ -215,25 +215,25 @@ def find_fixed_point(
 
     Parameters
     ----------
-    f : callable
+    f : Callable[[NDArray[np.float64]], ArrayLike]
         Map `f(x)`, returning an array of shape `(n,)`.
-    x0 : array_like
+    x0 : ArrayLike
         Starting point, of shape `(n,)`.
-    jac : callable, optional
+    jac : Callable[[NDArray[np.float64]], ArrayLike] | None
         Jacobian `jac(x)` of `f`, returning an array of shape `(n, n)`. If None, it is
         approximated by forward finite differences.
-    method : {"normal-flow"}, optional
+    method : Method
         Curve tracking method.
-    rtol : float, optional
+    rtol : float | None
         Relative tolerance of the solution. Default: 1e-10.
-    atol : float, optional
+    atol : float | None
         Absolute tolerance of the solution. Default: 1e-10.
-    max_steps : int, optional
+    max_steps : int | None
         Maximum number of steps along the curve. Default: 1000.
-    callback : callable, optional
+    callback : Callable[[Step], object] | None
         Called as `callback(step)` with a `Step` after every step along the curve. It can
         raise `StopIteration` to stop the solve.
-    options : NormalFlowOptions, optional
+    options : NormalFlowOptions | None
         Settings specific to `method`.
 
     Returns
@@ -291,29 +291,29 @@ def track_curve(
 
     Parameters
     ----------
-    rho : callable
+    rho : Callable[[NDArray[np.float64], float, NDArray[np.float64]], ArrayLike]
         Homotopy map `rho(a, lambda_, x)`, returning an array of shape `(n,)`.
-    x0 : array_like
+    x0 : ArrayLike
         Solution at `lambda_ = 0`, of shape `(n,)`.
-    a : array_like
+    a : ArrayLike
         Parameter vector of the homotopy map, passed on to `rho` and `jac`.
-    jac : callable, optional
+    jac : Callable[[NDArray[np.float64], float, NDArray[np.float64]], ArrayLike] | None
         Jacobian `jac(a, lambda_, x)` with respect to `(lambda_, x)`, returning an array
         of shape `(n, n + 1)`: column 0 is the derivative with respect to `lambda_` and
         column `j + 1` the derivative with respect to `x[j]`. If None, it is
         approximated by forward finite differences.
-    method : {"normal-flow"}, optional
+    method : Method
         Curve tracking method.
-    rtol : float, optional
+    rtol : float | None
         Relative tolerance of the solution. Default: 1e-10.
-    atol : float, optional
+    atol : float | None
         Absolute tolerance of the solution. Default: 1e-10.
-    max_steps : int, optional
+    max_steps : int | None
         Maximum number of steps along the curve. Default: 1000.
-    callback : callable, optional
+    callback : Callable[[Step], object] | None = None
         Called as `callback(step)` with a `Step` after every step along the curve. It can
         raise `StopIteration` to stop the solve.
-    options : NormalFlowOptions, optional
+    options : NormalFlowOptions | None
         Settings specific to `method`.
 
     Returns
