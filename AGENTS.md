@@ -4,6 +4,9 @@
 
 - `src/hompack/` contains the Python package and its public API.
 - `tests/` contains the Python test suite.
+- Each solution method has its own module (e.g. `_normal_flow.py`) and is registered in
+  `_METHODS` and `Method` in `_solve.py`. Public result types are common to all methods.
+- New Python modules must be listed in `python.install_sources` in `meson.build`.
 - `meson.build` builds and packages the native HOMPACK shared library.
 - `subprojects/hompack/` is pulled from another repository and must not be edited here. The upstream repository is the source of truth for the Fortran implementation; make native-source changes there.
 - `docs/` contains the MkDocs documentation.

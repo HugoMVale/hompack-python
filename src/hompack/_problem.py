@@ -1,0 +1,52 @@
+"""Internal interface between the public functions and the solution methods."""
+
+import enum
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import numpy as np
+from numpy.typing import NDArray
+
+from hompack._result import Status, Step
+
+
+class ProblemKind(enum.IntEnum):
+    """Values of `hompack_problem_type`."""
+
+    FIXED_POINT = 0
+    ZERO = -1
+    CURVE = -2
+
+
+@dataclass(frozen=True, slots=True)
+class Problem:
+    """Validated problem and the settings common to all methods.
+
+    `function` and `jac` are `f(x)` and its Jacobian, or, for `ProblemKind.CURVE`,
+    `rho(a, lambda_, x)` and its Jacobian. `a` is None for the other kinds.
+    """
+
+    kind: ProblemKind
+    function: Callable
+    jac: Callable | None
+    x0: NDArray[np.float64]
+    a: NDArray[np.float64] | None
+    rtol: float | None
+    atol: float | None
+    max_steps: int | None
+    callback: Callable[[Step], object] | None
+
+
+@dataclass(frozen=True, slots=True)
+class Outcome:
+    """What a method reports about a solve."""
+
+    x: NDArray[np.float64]
+    status: Status
+    lambda_: float
+    arc_length: float
+    steps: int
+    nfev: int
+    njev: int
+    rtol: float
+    atol: float

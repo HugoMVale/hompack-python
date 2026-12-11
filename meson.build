@@ -42,12 +42,32 @@ custom_target(
   install_dir: join_paths(python.get_install_dir(), 'hompack'),
 )
 
-# scaffold
-python.install_sources(
-  [
-  'src/hompack/__init__.py',
-  'src/hompack/_native.py',
+# license of the BLAS and LAPACK routines compiled into the library; the subproject install
+# is skipped (see pyproject.toml), so it has to be installed from here
+custom_target(
+  'hompack_blas_license',
+  command: [
+    python,
+    '-c',
+    'import shutil, sys; shutil.copy2(sys.argv[1], sys.argv[2])',
+    meson.project_source_root() / 'subprojects' / 'hompack' / 'external' / 'LICENSE',
+    '@OUTPUT@',
   ],
-  subdir: 'hompack'
+  output: 'LICENSE-BLAS-LAPACK',
+  install: true,
+  install_dir: python.get_install_dir() / 'hompack',
 )
 
+python.install_sources(
+  [
+    'src/hompack/__init__.py',
+    'src/hompack/_callbacks.py',
+    'src/hompack/_native.py',
+    'src/hompack/_normal_flow.py',
+    'src/hompack/_problem.py',
+    'src/hompack/_result.py',
+    'src/hompack/_solve.py',
+    'src/hompack/py.typed',
+  ],
+  subdir: 'hompack',
+)
