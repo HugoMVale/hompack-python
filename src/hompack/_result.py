@@ -8,24 +8,36 @@ from numpy.typing import NDArray
 
 
 class Status(enum.StrEnum):
-    """Outcome of a solve."""
+    """Outcome of a homotopy solve.
+
+    Attributes
+    ----------
+    SUCCESS
+        The curve was tracked up to `lambda = 1`.
+    STOPPED
+        The `callback` raised `StopIteration`.
+    STEP_LIMIT
+        Reached `max_steps` without reaching `lambda = 1`.
+    TOLERANCE_TOO_SMALL
+        Requested tolerances could not be met, even after increasing them.
+    RANK_DEFICIENT_JACOBIAN
+        The homotopy map Jacobian lost full rank.
+    LOST_CURVE
+        The zero curve was lost; retry with smaller tolerances.
+    CORRECTOR_FAILED
+        The corrector iteration did not converge; tolerances may be too small.
+    NONFINITE
+        A function or Jacobian produced NaN or Inf that could not be avoided.
+    """
 
     SUCCESS = "success"
-    """The curve was tracked up to `lambda = 1`."""
     STOPPED = "stopped"
-    """The `callback` raised `StopIteration`."""
     STEP_LIMIT = "step_limit"
-    """`max_steps` steps were taken without reaching `lambda = 1`."""
     TOLERANCE_TOO_SMALL = "tolerance_too_small"
-    """The requested tolerances cannot be achieved, even after increasing them."""
     RANK_DEFICIENT_JACOBIAN = "rank_deficient_jacobian"
-    """The Jacobian of the homotopy map lost full rank."""
     LOST_CURVE = "lost_curve"
-    """The zero curve was lost; retry with smaller tolerances."""
     CORRECTOR_FAILED = "corrector_failed"
-    """The corrector iteration did not converge; the tolerances may be too small."""
     NONFINITE = "nonfinite"
-    """A function or Jacobian returned NaN or Inf that could not be avoided."""
 
 
 STATUS_MESSAGES: dict[Status, str] = {
