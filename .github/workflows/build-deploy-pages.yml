@@ -42,7 +42,7 @@ jobs:
           version: 14 
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v10.4
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: latest-known
           require-checksums: true
