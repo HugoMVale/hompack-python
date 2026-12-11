@@ -67,7 +67,6 @@ python.install_sources(
     'src/hompack/_problem.py',
     'src/hompack/_result.py',
     'src/hompack/_solve.py',
-    'src/hompack/py.typed',
   ],
   subdir: 'hompack',
 )
