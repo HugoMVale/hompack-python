@@ -87,7 +87,6 @@ class NormalFlowOptions:
     step_order: float | None = None
 
     def __post_init__(self) -> None:
-        """Reject values that the library would reject or silently replace."""
         for field in fields(self):
             value = getattr(self, field.name)
             if value is None:
