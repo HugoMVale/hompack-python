@@ -72,10 +72,11 @@ plugins:
             merge_init_into_class: false
             show_symbol_type_toc: true
             show_category_heading: false
-  # - mkdocs-jupyter:
-  #     include: ["*.ipynb"]
-  #     include_source: false
-  #     ignore_h1_titles: true
+  - mkdocs-jupyter:
+      include: ["*.ipynb"]
+      include_source: false
+      ignore_h1_titles: true
+      execute: true
 
 markdown_extensions:
   - admonition
@@ -127,7 +128,7 @@ extra:
 nav:
   - Home:
       - index.md
-  # - Examples: 
-  #     - Explicit model: examples/explicit-model.ipynb
-  #     - Implicit model: examples/implicit-model.ipynb
+  - Examples:
+      - Finding a zero: examples/find-zero.ipynb
+      - Tracking a homotopy map: examples/homotopy-map.ipynb
   - API Reference: reference.md
