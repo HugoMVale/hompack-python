@@ -23,7 +23,8 @@ class Problem:
     """Validated problem and the settings common to all methods.
 
     `function` and `jac` are `f(x)` and its Jacobian, or, for `ProblemKind.CURVE`,
-    `rho(a, lambda_, x)` and its Jacobian. `a` is None for the other kinds.
+    `rho(a, lambda_, x)` and its Jacobian. `a` and `update_a` are None for the other
+    kinds.
     """
 
     kind: ProblemKind
@@ -31,6 +32,7 @@ class Problem:
     jac: Callable | None
     x0: NDArray[np.float64]
     a: NDArray[np.float64] | None
+    update_a: Callable | None
     rtol: float | None
     atol: float | None
     max_steps: int | None
@@ -50,3 +52,4 @@ class Outcome:
     njev: int
     rtol: float
     atol: float
+    tolerances_raised: bool

@@ -2,7 +2,7 @@
 url = https://github.com/HugoMVale/hompack.git
 #revision = v3.3.0
 #revision = HEAD
-revision = 0c09ddbd98eddd713bae328a035778ca4659b302
+revision = ace39bb347181d438535bf54dbd4895c8d4bc724
 
 [provide]
 hompack = hompack_dep

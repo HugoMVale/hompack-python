@@ -28,6 +28,8 @@ class Status(enum.StrEnum):
         The corrector iteration did not converge; tolerances may be too small.
     NONFINITE
         A function or Jacobian produced NaN or Inf that could not be avoided.
+    INACCURATE
+        The point at `lambda = 1` could not be located accurately.
     """
 
     SUCCESS = "success"
@@ -38,6 +40,7 @@ class Status(enum.StrEnum):
     LOST_CURVE = "lost_curve"
     CORRECTOR_FAILED = "corrector_failed"
     NONFINITE = "nonfinite"
+    INACCURATE = "inaccurate"
 
 
 STATUS_MESSAGES: dict[Status, str] = {
@@ -51,6 +54,7 @@ STATUS_MESSAGES: dict[Status, str] = {
         "The corrector iteration did not converge; `rtol`/`atol` may be too small."
     ),
     Status.NONFINITE: "A function or Jacobian returned NaN or Inf.",
+    Status.INACCURATE: "The point at `lambda = 1` could not be located accurately.",
 }
 
 
@@ -73,7 +77,7 @@ class Result:
     nfev : int
         Number of calls of `f` or `rho`, including those for finite differences.
     njev : int
-        Number of calls of `jac`.
+        Number of calls of `jac`; zero if the Jacobian is approximated.
     rtol : float
         Relative tolerance in effect at the end of the solve.
     atol : float
@@ -115,15 +119,22 @@ class Step:
     lambda_ : float
         Current value of the homotopy parameter. It can exceed 1 on the last step.
     arc_length : float
-        Arc length followed so far.
+        Arc length followed so far. With the `"ode"` method, it can decrease when the
+        solver goes back from a step that passed `lambda = 1`.
     step : int
         Number of steps taken so far, starting at 1.
+    nfev : int
+        Number of calls of `f` or `rho` so far, including those for finite differences.
+    njev : int
+        Number of calls of `jac` so far.
     """
 
     x: NDArray[np.float64]
     lambda_: float
     arc_length: float
     step: int
+    nfev: int
+    njev: int
 
 
 class HompackError(RuntimeError):
@@ -132,3 +143,7 @@ class HompackError(RuntimeError):
 
 class ToleranceWarning(UserWarning):
     """The solver had to increase the requested tolerances."""
+
+
+class IgnoredOptionWarning(UserWarning):
+    """An argument has no effect, or only a partial one, with the chosen method."""

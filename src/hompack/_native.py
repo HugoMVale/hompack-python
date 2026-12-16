@@ -8,7 +8,7 @@ import shutil
 import sys
 from pathlib import Path
 
-ABI_VERSION = 1
+ABI_VERSION = 2
 """Version of the C ABI mirrored by the `ctypes` declarations of this package."""
 
 
