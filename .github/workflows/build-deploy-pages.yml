@@ -50,6 +50,7 @@ jobs:
       - name: Build package
         run: |
           uv sync --group docs
+          uv pip install -ve . --no-build-isolation
 
       - name: Build docs with MkDocs
         run: |
