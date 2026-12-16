@@ -4,7 +4,7 @@ import contextlib
 import ctypes
 import signal
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from types import FrameType
 
 import numpy as np
@@ -186,7 +186,7 @@ class Bridge:
         return MONITOR_FN(callback)
 
     @contextlib.contextmanager
-    def deferred_interrupts(self) -> Iterator[None]:
+    def deferred_interrupts(self) -> Generator[None]:
         """Keep Ctrl+C working while the library is running.
 
         Python runs signal handlers between two bytecode instructions. A signal received
