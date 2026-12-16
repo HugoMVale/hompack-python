@@ -35,13 +35,6 @@ jobs:
         run: |
           uv sync --group docs
 
-      - name: Run notebooks
-        run: |
-          for notebook in docs/examples/*.ipynb; do
-            echo "Running $notebook"
-            uv run --frozen jupyter nbconvert --to notebook --execute --stdout "$notebook" > /dev/null
-          done
-
       - name: Build docs with MkDocs
         run: |
           uv run --frozen mkdocs build --strict -d _site

@@ -76,7 +76,7 @@ plugins:
       include: ["*.ipynb"]
       include_source: false
       ignore_h1_titles: true
-      execute: false
+      execute: true
 
 markdown_extensions:
   - admonition
