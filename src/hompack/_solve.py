@@ -118,6 +118,15 @@ def _solve(
             stacklevel=3,
         )
 
+    if kind is ProblemKind.CURVE and method == "ode" and update_a is None:
+        warnings.warn(
+            "Without `update_a`, the integration error of method 'ode' is not removed, "
+            "so the solution may not satisfy `rtol` and `atol`; they only bound the "
+            "local tracking error.",
+            ToleranceWarning,
+            stacklevel=3,
+        )
+
     problem = Problem(
         kind=kind,
         function=function,
@@ -378,7 +387,9 @@ def track_curve(
         passes through `(lambda_, x)`. It is used when the integrator restarts the curve,
         to remove the integration error made until then, and is recommended whenever
         such a function can be written. It requires that the solutions of
-        \(\rho(a, 1, x) = 0\) do not depend on `a`. Without it, `a` stays fixed.
+        \(\rho(a, 1, x) = 0\) do not depend on `a`. Without it, `a` stays fixed, the
+        integration error is not removed, the requested tolerances are not guaranteed,
+        and a `ToleranceWarning` is issued.
 
     Returns
     -------

@@ -391,6 +391,17 @@ def test_ode_tolerance():
         hompack.find_zero(brown_f, np.zeros(3), method="ode", rtol=1e-6, atol=1e-6)
 
 
+def test_update_a_missing_warns():
+    """Warn that tolerances are not guaranteed for the `ode` curve without `update_a`."""
+    with pytest.warns(hompack.ToleranceWarning, match="update_a"):
+        hompack.track_curve(rho, [1.0], [1.0, 2.0], method="ode")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        hompack.track_curve(
+            rho, [1.0], [1.0, 2.0], method="ode", update_a=lambda a, lambda_, x: a
+        )
+
+
 def test_update_a():
     """Update the parameters of the curve with the `ode` method only."""
     calls = []
