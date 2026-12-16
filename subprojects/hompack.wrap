@@ -1,8 +1,7 @@
 [wrap-git]
 url = https://github.com/HugoMVale/hompack.git
-#revision = v3.3.0
+revision = v0.2.0
 #revision = HEAD
-revision = ace39bb347181d438535bf54dbd4895c8d4bc724
 
 [provide]
 hompack = hompack_dep
