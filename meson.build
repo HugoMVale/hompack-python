@@ -1,7 +1,7 @@
 project(
   'hompack',
   ['fortran'],
-  version : '0.0.1',
+  version : '0.2.0',
   meson_version: '>=1.5.0',
   default_options: [
     'buildtype=release',
@@ -62,11 +62,16 @@ python.install_sources(
   [
     'src/hompack/__init__.py',
     'src/hompack/_callbacks.py',
+    'src/hompack/_driver.py',
     'src/hompack/_native.py',
     'src/hompack/_normal_flow.py',
+    'src/hompack/_ode.py',
+    'src/hompack/_options.py',
     'src/hompack/_problem.py',
+    'src/hompack/_quasi_newton.py',
     'src/hompack/_result.py',
     'src/hompack/_solve.py',
+    'src/hompack/py.typed',
   ],
   subdir: 'hompack',
 )

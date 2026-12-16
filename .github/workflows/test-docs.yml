@@ -1,0 +1,47 @@
+name: Test docs
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  docs:
+    name: Notebooks and docs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Set up Fortran
+        uses: fortran-lang/setup-fortran@v1
+        with:
+          compiler: gcc
+          version: 14
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: latest-known
+          require-checksums: true
+
+      - name: Build package
+        run: |
+          uv sync --group docs
+
+      - name: Run notebooks
+        run: |
+          for notebook in docs/examples/*.ipynb; do
+            echo "Running $notebook"
+            uv run --frozen jupyter nbconvert --to notebook --execute --stdout "$notebook" > /dev/null
+          done
+
+      - name: Build docs with MkDocs
+        run: |
+          uv run --frozen mkdocs build --strict -d _site

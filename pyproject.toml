@@ -10,7 +10,7 @@ authors = [
 ]
 keywords = ["mathematics"]
 classifiers = [
-    "Development Status :: 1 - Planning",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
@@ -23,6 +23,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
     "Topic :: Scientific/Engineering",
+    "Typing :: Typed",
 ]
 
 dependencies = ['numpy>=1.26']
@@ -58,6 +59,7 @@ requires = ["meson-python>=0.18.0"]
 
 [tool.meson-python.args]
 install = ["--skip-subprojects"]
+dist = ["--include-subprojects"]
 
 [tool.pytest.ini_options]
 norecursedirs = ["subprojects"]

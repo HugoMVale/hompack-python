@@ -4,7 +4,7 @@ import contextlib
 import ctypes
 import signal
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from types import FrameType
 
 import numpy as np
@@ -28,11 +28,21 @@ RHO_FN = ctypes.CFUNCTYPE(
     ctypes.c_void_p,
 )
 RHOJAC_FN = RHO_FN
+RHOA_FN = ctypes.CFUNCTYPE(
+    ctypes.c_int,
+    ctypes.c_int,  # n
+    ctypes.c_int,  # dima
+    _DOUBLE_P,  # a (in/out)
+    ctypes.c_double,  # lambda
+    _DOUBLE_P,  # x
+    ctypes.c_void_p,
+)
 MONITOR_FN = ctypes.CFUNCTYPE(
     ctypes.c_int,
     ctypes.c_int,  # n
     ctypes.c_int,  # step
-    ctypes.c_int,  # nfe
+    ctypes.c_int,  # nfev
+    ctypes.c_int,  # njev
     ctypes.c_double,  # arc length
     ctypes.c_double,  # lambda
     _DOUBLE_P,  # x
@@ -69,8 +79,6 @@ class Bridge:
     """
 
     def __init__(self) -> None:
-        self.nfev = 0
-        self.njev = 0
         self._error: BaseException | None = None
         self._in_user_code = False
         self._interrupt: Callable[[], object] | None = None
@@ -98,7 +106,6 @@ class Bridge:
 
         def callback(n, x, v, _data):
             def body():
-                self.nfev += 1
                 _store(self._call_user(function, _copy(x, n)), v, (n,), "f")
 
             return self._run(body)
@@ -112,7 +119,6 @@ class Bridge:
 
         def callback(n, x, jac, _data):
             def body():
-                self.njev += 1
                 _store(self._call_user(function, _copy(x, n)), jac, (n, n), "jac")
 
             return self._run(body)
@@ -124,7 +130,6 @@ class Bridge:
 
         def callback(n, dima, a, lambda_, x, v, _data):
             def body():
-                self.nfev += 1
                 value = self._call_user(function, _copy(a, dima), lambda_, _copy(x, n))
                 _store(value, v, (n,), "rho")
 
@@ -139,7 +144,6 @@ class Bridge:
 
         def callback(n, dima, a, lambda_, x, jac, _data):
             def body():
-                self.njev += 1
                 value = self._call_user(function, _copy(a, dima), lambda_, _copy(x, n))
                 _store(value, jac, (n, n + 1), "jac")
 
@@ -147,17 +151,31 @@ class Bridge:
 
         return RHOJAC_FN(callback)
 
+    def rhoa(self, function: Callable | None) -> ctypes._CFuncPtr:
+        """Wrap `update_a(a, lambda_, x)`; return a null pointer if `function` is None."""
+        if function is None:
+            return RHOA_FN()
+
+        def callback(n, dima, a, lambda_, x, _data):
+            def body():
+                value = self._call_user(function, _copy(a, dima), lambda_, _copy(x, n))
+                _store(value, a, (dima,), "update_a")
+
+            return self._run(body)
+
+        return RHOA_FN(callback)
+
     def monitor(self, function: Callable[[Step], object] | None) -> ctypes._CFuncPtr:
         """Wrap the step callback; return a null pointer if `function` is None."""
         if function is None:
             return MONITOR_FN()
 
-        def callback(n, step, _nfe, arc_length, lambda_, x, _data):
+        def callback(n, step, nfev, njev, arc_length, lambda_, x, _data):
             stop = False
 
             def body():
                 nonlocal stop
-                point = Step(_copy(x, n), lambda_, arc_length, step)
+                point = Step(_copy(x, n), lambda_, arc_length, step, nfev, njev)
                 try:
                     self._call_user(function, point)
                 except StopIteration:
@@ -168,7 +186,7 @@ class Bridge:
         return MONITOR_FN(callback)
 
     @contextlib.contextmanager
-    def deferred_interrupts(self) -> Iterator[None]:
+    def deferred_interrupts(self) -> Generator[None]:
         """Keep Ctrl+C working while the library is running.
 
         Python runs signal handlers between two bytecode instructions. A signal received

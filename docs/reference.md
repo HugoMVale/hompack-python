@@ -8,6 +8,10 @@
             - Result
             - Status
             - Step
+            - Options
             - NormalFlowOptions
+            - OdeOptions
+            - QuasiNewtonOptions
             - HompackError
             - ToleranceWarning
+            - IgnoredOptionWarning
