@@ -373,23 +373,21 @@ def track_curve(
         Absolute tolerance of the solution. Default: 1e-10.
     max_steps : int | None
         Maximum number of steps along the curve. Default: 1000.
-    callback : Callable[[Step], object] | None = None
+    callback : Callable[[Step], object] | None
         Called as `callback(step)` with a `Step` after every step along the curve. It can
         raise `StopIteration` to stop the solve.
     options : Options | None
         Settings specific to `method`: an instance of `NormalFlowOptions`, `OdeOptions` or
         `QuasiNewtonOptions`.
-
     update_a : Callable | None
         Only for `method="ode"`. Function `update_a(a, lambda_, x)`, with the signature of
-        `rho`, that returns the
-        value of the parameter vector `a`, of shape `(dima,)`, such that the zero curve
-        passes through `(lambda_, x)`. It is used when the integrator restarts the curve,
-        to remove the integration error made until then, and is recommended whenever
-        such a function can be written. It requires that the solutions of
-        \(\rho(a, 1, x) = 0\) do not depend on `a`. Without it, `a` stays fixed, the
-        integration error is not removed, the requested tolerances are not guaranteed,
-        and a `ToleranceWarning` is issued.
+        `rho`, that returns the value of the parameter vector `a`, of shape `(dima,)`,
+        such that the zero curve passes through `(lambda_, x)`. It is used when the
+        integrator restarts the curve, to remove the integration error made until then,
+        and is recommended whenever such a function can be written. It requires that the
+        solutions of \(\rho(a, 1, x) = 0\) do not depend on `a`. Without it, `a` stays
+        fixed, the integration error is not removed, the requested tolerances are not
+        guaranteed, and a `ToleranceWarning` is issued.
 
     Returns
     -------

@@ -8,7 +8,7 @@
 
 This Python package provides bindings to the Fortran library [hompack](https://github.com/HugoMVale/hompack), which computes fixed points or zeros of $N$-dimensional vector functions $f(x)$ and tracks zero curves of general homotopy maps using globally convergent, probability-one homotopy algorithms.
 
-![Homotopy Map for CSTR](/docs/examples/homotopy-map-cstr.svg)
+![Homotopy Map for CSTR](https://raw.githubusercontent.com/HugoMVale/hompack-python/main/docs/examples/homotopy-map-cstr.svg)
 
 ## Installation
 
