@@ -1,6 +1,7 @@
 """Tests of the package metadata and of the native library."""
 
 import doctest
+import importlib.resources
 
 import pytest
 
@@ -16,6 +17,11 @@ def test_version():
 def test_public_names():
     """Check that all names in `__all__` exist."""
     assert all(hasattr(hompack, name) for name in hompack.__all__)
+
+
+def test_package_is_typed():
+    """Check that the package ships the PEP 561 marker."""
+    assert (importlib.resources.files("hompack") / "py.typed").is_file()
 
 
 def test_native_library_loads():
