@@ -156,7 +156,7 @@ def find_zero(
     x0: ArrayLike,
     *,
     jac: Callable[[NDArray[np.float64]], ArrayLike] | None = None,
-    method: Method = "normal-flow",
+    method: Method = "quasi-newton",
     rtol: float | None = None,
     atol: float | None = None,
     max_steps: int | None = None,
@@ -182,10 +182,10 @@ def find_zero(
         derivative of `f[i]` with respect to `x[j]`. If None, it is approximated by
         forward finite differences.
     method : Method
-        Curve tracking method: `"normal-flow"` (default), `"ode"` (integration of the
-        differential equation of the curve; it has a single tolerance, so the stricter
-        of `rtol` and `atol` is used) or `"quasi-newton"` (updates a factorization of the
-        Jacobian instead of evaluating it anew, which suits expensive Jacobians).
+        Curve tracking method: `"quasi-newton"` (default; updates a factorization of the
+        Jacobian instead of evaluating it anew, which suits expensive Jacobians),
+        `"normal-flow"` or `"ode"` (integration of the differential equation of the
+        curve; it has a single tolerance, so the stricter of `rtol` and `atol` is used).
     rtol : float | None
         Relative tolerance of the solution. Default: 1e-10.
     atol : float | None
@@ -253,7 +253,7 @@ def find_fixed_point(
     x0: ArrayLike,
     *,
     jac: Callable[[NDArray[np.float64]], ArrayLike] | None = None,
-    method: Method = "normal-flow",
+    method: Method = "quasi-newton",
     rtol: float | None = None,
     atol: float | None = None,
     max_steps: int | None = None,
@@ -277,10 +277,10 @@ def find_fixed_point(
         Jacobian `jac(x)` of `f`, returning an array of shape `(n, n)`. If None, it is
         approximated by forward finite differences.
     method : Method
-        Curve tracking method: `"normal-flow"` (default), `"ode"` (integration of the
-        differential equation of the curve; it has a single tolerance, so the stricter
-        of `rtol` and `atol` is used) or `"quasi-newton"` (updates a factorization of the
-        Jacobian instead of evaluating it anew, which suits expensive Jacobians).
+        Curve tracking method: `"quasi-newton"` (default; updates a factorization of the
+        Jacobian instead of evaluating it anew, which suits expensive Jacobians),
+        `"normal-flow"` or `"ode"` (integration of the differential equation of the
+        curve; it has a single tolerance, so the stricter of `rtol` and `atol` is used).
     rtol : float | None
         Relative tolerance of the solution. Default: 1e-10.
     atol : float | None
@@ -334,7 +334,7 @@ def track_curve(
     jac: (
         Callable[[NDArray[np.float64], float, NDArray[np.float64]], ArrayLike] | None
     ) = None,
-    method: Method = "normal-flow",
+    method: Method = "quasi-newton",
     rtol: float | None = None,
     atol: float | None = None,
     max_steps: int | None = None,
@@ -363,10 +363,10 @@ def track_curve(
         column `j + 1` the derivative with respect to `x[j]`. If None, it is
         approximated by forward finite differences.
     method : Method
-        Curve tracking method: `"normal-flow"` (default), `"ode"` (integration of the
-        differential equation of the curve; it has a single tolerance, so the stricter
-        of `rtol` and `atol` is used) or `"quasi-newton"` (updates a factorization of the
-        Jacobian instead of evaluating it anew, which suits expensive Jacobians).
+        Curve tracking method: `"quasi-newton"` (default; updates a factorization of the
+        Jacobian instead of evaluating it anew, which suits expensive Jacobians),
+        `"normal-flow"` or `"ode"` (integration of the differential equation of the
+        curve; it has a single tolerance, so the stricter of `rtol` and `atol` is used).
     rtol : float | None
         Relative tolerance of the solution. Default: 1e-10.
     atol : float | None

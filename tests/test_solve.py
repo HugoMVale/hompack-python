@@ -70,7 +70,7 @@ def test_track_curve(jac, method):
     np.testing.assert_allclose(result.x, 3.0)
 
 
-def test_jacobian_is_not_transposed():
+def test_jacobian_is_not_transposed(method):
     """Check the layout of non-symmetric Jacobians."""
     matrix = np.array([[2.0, 5.0], [0.0, 1.0]])
     points = []
@@ -79,11 +79,14 @@ def test_jacobian_is_not_transposed():
         points.append(x)
         return matrix
 
-    result = hompack.find_zero(lambda x: matrix @ (x - 1.0), [0.0, 0.0], jac=jac)
+    result = hompack.find_zero(
+        lambda x: matrix @ (x - 1.0), [0.0, 0.0], jac=jac, method=method
+    )
     assert result.success
-    # With the exact Jacobian, a linear problem needs as many `jac` as `f` calls; a
-    # transposed one would break Newton's iteration
-    assert result.njev == result.nfev
+    # With the exact Jacobian, a linear problem needs as many `jac` as `f` calls in
+    # Newton's iteration, which a transposed one would break
+    if method == "normal-flow":
+        assert result.njev == result.nfev
     np.testing.assert_allclose(result.x, 1.0)
 
 
@@ -294,10 +297,22 @@ def test_increased_tolerances(method):
 
 def test_options():
     """Check that the options reach the library."""
-    default = hompack.find_zero(brown_f, np.zeros(5))
-    result = hompack.find_zero(brown_f, np.zeros(5), options=NormalFlowOptions(hmax=0.1))
+    default = hompack.find_zero(brown_f, np.zeros(5), method="normal-flow")
+    result = hompack.find_zero(
+        brown_f, np.zeros(5), method="normal-flow", options=NormalFlowOptions(hmax=0.1)
+    )
     assert result.success
     assert result.steps > default.steps
+
+
+def test_default_method():
+    """Check that all solution functions use the quasi-Newton method by default."""
+    results = [
+        hompack.find_zero(brown_f, np.zeros(5)),
+        hompack.find_fixed_point(np.cos, [0.0]),
+        hompack.track_curve(rho, [1.0], [1.0, 2.0]),
+    ]
+    assert all(result.method == "quasi-newton" for result in results)
 
 
 @pytest.mark.parametrize(
