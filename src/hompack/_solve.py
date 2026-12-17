@@ -13,17 +13,26 @@ from numpy.typing import ArrayLike, NDArray
 from hompack import _normal_flow, _ode, _quasi_newton
 from hompack._normal_flow import NormalFlowOptions
 from hompack._ode import OdeOptions
-from hompack._problem import Outcome, Problem, ProblemKind
+from hompack._problem import LinearSolverKind, Outcome, Problem, ProblemKind
 from hompack._quasi_newton import QuasiNewtonOptions
 from hompack._result import IgnoredOptionWarning, Result, Step, ToleranceWarning
+from hompack._sparse import SparseMatrix, Sparsity
 
 type Method = Literal["normal-flow", "ode", "quasi-newton"]
 """Name of a solution method."""
+
+type LinearSolver = Literal["direct", "iterative"]
+"""Name of a solver of sparse linear systems."""
 
 type Options = NormalFlowOptions | OdeOptions | QuasiNewtonOptions
 """Settings specific to a solution method."""
 
 _INT_MAX = 2**31 - 1
+
+_LINEAR_SOLVERS: dict[str, LinearSolverKind] = {
+    "direct": LinearSolverKind.DIRECT,
+    "iterative": LinearSolverKind.ITERATIVE,
+}
 
 
 @dataclass(frozen=True)
@@ -61,6 +70,8 @@ def _solve(
     a: ArrayLike | None,
     *,
     jac: Callable | None,
+    jac_sparsity: SparseMatrix | None,
+    linear_solver: LinearSolver,
     method: Method,
     rtol: float | None,
     atol: float | None,
@@ -81,6 +92,14 @@ def _solve(
             f"Method {method!r} requires `options` of type "
             f"{entry.options_type.__name__}, not {type(options).__name__}."
         )
+
+    if linear_solver not in _LINEAR_SOLVERS:
+        names = ", ".join(map(repr, _LINEAR_SOLVERS))
+        raise ValueError(
+            f"Unknown linear solver {linear_solver!r}; expected one of: {names}."
+        )
+    if linear_solver != "direct" and jac_sparsity is None:
+        raise ValueError(f"Linear solver {linear_solver!r} requires `jac_sparsity`.")
 
     if update_a is not None:
         if not callable(update_a):
@@ -127,11 +146,17 @@ def _solve(
             stacklevel=3,
         )
 
+    x0 = _vector(x0, "x0")
+    sparsity = None
+    if jac_sparsity is not None:
+        sparsity = Sparsity.from_matrix(jac_sparsity, x0.size)
     problem = Problem(
         kind=kind,
         function=function,
         jac=jac,
-        x0=_vector(x0, "x0"),
+        sparsity=sparsity,
+        linear_solver=_LINEAR_SOLVERS[linear_solver],
+        x0=x0,
         a=None if a is None else _vector(a, "a"),
         update_a=update_a,
         rtol=rtol,
@@ -155,7 +180,9 @@ def find_zero(
     f: Callable[[NDArray[np.float64]], ArrayLike],
     x0: ArrayLike,
     *,
-    jac: Callable[[NDArray[np.float64]], ArrayLike] | None = None,
+    jac: Callable[[NDArray[np.float64]], ArrayLike | SparseMatrix] | None = None,
+    jac_sparsity: SparseMatrix | None = None,
+    linear_solver: LinearSolver = "direct",
     method: Method = "quasi-newton",
     rtol: float | None = None,
     atol: float | None = None,
@@ -177,15 +204,29 @@ def find_zero(
         Function `f(x)`, returning an array of shape `(n,)`.
     x0 : ArrayLike
         Starting point, of shape `(n,)`.
-    jac : Callable[[NDArray[np.float64]], ArrayLike] | None
+    jac : Callable[[NDArray[np.float64]], ArrayLike | SparseMatrix] | None
         Jacobian `jac(x)`, returning an array of shape `(n, n)` with `jac[i, j]` the
         derivative of `f[i]` with respect to `x[j]`. If None, it is approximated by
-        forward finite differences.
+        forward finite differences. With `jac_sparsity`, it must return a sparse matrix.
+    jac_sparsity : SparseMatrix | None
+        Sparsity pattern of the Jacobian, for large problems: a SciPy sparse array or
+        matrix of shape `(n, n)`, in any format, that stores an element wherever the
+        Jacobian can be nonzero. Only the positions of the stored elements matter, not
+        their values. If `jac` is None, the pattern is used to approximate the Jacobian
+        with few evaluations of `f`, usually about as many as there are nonzeros in the
+        fullest rows. If None (default), the Jacobian is dense.
+    linear_solver : LinearSolver
+        Solver of the linear systems if `jac_sparsity` is given: `"direct"` (default; LU
+        factorization, robust) or `"iterative"` (GMRES with an incomplete factorization as
+        preconditioner). The iterative solver is for large problems whose factors take too
+        much memory or time, such as those in three dimensions; it can fail, with the
+        status `LINEAR_SOLVER_FAILED`, and may not detect a rank-deficient Jacobian.
     method : Method
         Curve tracking method: `"quasi-newton"` (default; updates a factorization of the
-        Jacobian instead of evaluating it anew, which suits expensive Jacobians),
-        `"normal-flow"` or `"ode"` (integration of the differential equation of the
-        curve; it has a single tolerance, so the stricter of `rtol` and `atol` is used).
+        Jacobian instead of evaluating it anew, which suits expensive Jacobians; this does
+        not apply with `jac_sparsity`), `"normal-flow"` or `"ode"` (integration of the
+        differential equation of the curve; it has a single tolerance, so the stricter of
+        `rtol` and `atol` is used).
     rtol : float | None
         Relative tolerance of the solution. Default: 1e-10.
     atol : float | None
@@ -232,6 +273,21 @@ def find_zero(
     True
     >>> np.round(result.x, 6)
     array([2.])
+
+    A large problem with a tridiagonal Jacobian,
+    \(x_i^3 + 2 x_i - x_{i-1} - x_{i+1} = 1\):
+
+    >>> from scipy import sparse
+    >>> n = 1000
+    >>> A = sparse.diags_array([-1.0, 2.0, -1.0], offsets=[-1, 0, 1], shape=(n, n))
+    >>> result = hompack.find_zero(
+    ...     lambda x: x**3 + A @ x - 1.0,
+    ...     x0=np.zeros(n),
+    ...     jac=lambda x: A + sparse.diags_array(3 * x**2),
+    ...     jac_sparsity=A,
+    ... )
+    >>> np.round(result.x[[0, n // 2]], 6)
+    array([0.756937, 1.      ])
     """
     return _solve(
         ProblemKind.ZERO,
@@ -239,6 +295,8 @@ def find_zero(
         x0,
         None,
         jac=jac,
+        jac_sparsity=jac_sparsity,
+        linear_solver=linear_solver,
         method=method,
         rtol=rtol,
         atol=atol,
@@ -252,7 +310,9 @@ def find_fixed_point(
     f: Callable[[NDArray[np.float64]], ArrayLike],
     x0: ArrayLike,
     *,
-    jac: Callable[[NDArray[np.float64]], ArrayLike] | None = None,
+    jac: Callable[[NDArray[np.float64]], ArrayLike | SparseMatrix] | None = None,
+    jac_sparsity: SparseMatrix | None = None,
+    linear_solver: LinearSolver = "direct",
     method: Method = "quasi-newton",
     rtol: float | None = None,
     atol: float | None = None,
@@ -273,14 +333,22 @@ def find_fixed_point(
         Map `f(x)`, returning an array of shape `(n,)`.
     x0 : ArrayLike
         Starting point, of shape `(n,)`.
-    jac : Callable[[NDArray[np.float64]], ArrayLike] | None
+    jac : Callable[[NDArray[np.float64]], ArrayLike | SparseMatrix] | None
         Jacobian `jac(x)` of `f`, returning an array of shape `(n, n)`. If None, it is
-        approximated by forward finite differences.
+        approximated by forward finite differences. With `jac_sparsity`, it must return a
+        sparse matrix.
+    jac_sparsity : SparseMatrix | None
+        Sparsity pattern of the Jacobian of `f`, a SciPy sparse array or matrix of shape
+        `(n, n)`; see `find_zero`. If None (default), the Jacobian is dense.
+    linear_solver : LinearSolver
+        Solver of the sparse linear systems, `"direct"` (default) or `"iterative"`; see
+        `find_zero`.
     method : Method
         Curve tracking method: `"quasi-newton"` (default; updates a factorization of the
-        Jacobian instead of evaluating it anew, which suits expensive Jacobians),
-        `"normal-flow"` or `"ode"` (integration of the differential equation of the
-        curve; it has a single tolerance, so the stricter of `rtol` and `atol` is used).
+        Jacobian instead of evaluating it anew, which suits expensive Jacobians; this does
+        not apply with `jac_sparsity`), `"normal-flow"` or `"ode"` (integration of the
+        differential equation of the curve; it has a single tolerance, so the stricter of
+        `rtol` and `atol` is used).
     rtol : float | None
         Relative tolerance of the solution. Default: 1e-10.
     atol : float | None
@@ -317,6 +385,8 @@ def find_fixed_point(
         x0,
         None,
         jac=jac,
+        jac_sparsity=jac_sparsity,
+        linear_solver=linear_solver,
         method=method,
         rtol=rtol,
         atol=atol,
@@ -332,8 +402,14 @@ def track_curve(
     a: ArrayLike,
     *,
     jac: (
-        Callable[[NDArray[np.float64], float, NDArray[np.float64]], ArrayLike] | None
+        Callable[
+            [NDArray[np.float64], float, NDArray[np.float64]],
+            tuple[ArrayLike, ArrayLike | SparseMatrix],
+        ]
+        | None
     ) = None,
+    jac_sparsity: SparseMatrix | None = None,
+    linear_solver: LinearSolver = "direct",
     method: Method = "quasi-newton",
     rtol: float | None = None,
     atol: float | None = None,
@@ -357,16 +433,25 @@ def track_curve(
         Solution at `lambda_ = 0`, of shape `(n,)`.
     a : ArrayLike
         Parameter vector of the homotopy map, passed on to `rho` and `jac`.
-    jac : Callable[[NDArray[np.float64], float, NDArray[np.float64]], ArrayLike] | None
-        Jacobian `jac(a, lambda_, x)` with respect to `(lambda_, x)`, returning an array
-        of shape `(n, n + 1)`: column 0 is the derivative with respect to `lambda_` and
-        column `j + 1` the derivative with respect to `x[j]`. If None, it is
-        approximated by forward finite differences.
+    jac : Callable | None
+        Jacobian `jac(a, lambda_, x)` of `rho`, returning a tuple
+        `(drho_dlambda, drho_dx)` with the derivatives with respect to `lambda_`, an array
+        of shape `(n,)`, and to `x`, an array of shape `(n, n)`. If None, it is
+        approximated by forward finite differences. With `jac_sparsity`, `drho_dx` must be
+        a sparse matrix.
+    jac_sparsity : SparseMatrix | None
+        Sparsity pattern of the Jacobian of `rho` with respect to `x` only, a SciPy sparse
+        array or matrix of shape `(n, n)`; see `find_zero`. If None (default), the
+        Jacobian is dense.
+    linear_solver : LinearSolver
+        Solver of the sparse linear systems, `"direct"` (default) or `"iterative"`; see
+        `find_zero`.
     method : Method
         Curve tracking method: `"quasi-newton"` (default; updates a factorization of the
-        Jacobian instead of evaluating it anew, which suits expensive Jacobians),
-        `"normal-flow"` or `"ode"` (integration of the differential equation of the
-        curve; it has a single tolerance, so the stricter of `rtol` and `atol` is used).
+        Jacobian instead of evaluating it anew, which suits expensive Jacobians; this does
+        not apply with `jac_sparsity`), `"normal-flow"` or `"ode"` (integration of the
+        differential equation of the curve; it has a single tolerance, so the stricter of
+        `rtol` and `atol` is used).
     rtol : float | None
         Relative tolerance of the solution. Default: 1e-10.
     atol : float | None
@@ -416,6 +501,8 @@ def track_curve(
         x0,
         a,
         jac=jac,
+        jac_sparsity=jac_sparsity,
+        linear_solver=linear_solver,
         method=method,
         rtol=rtol,
         atol=atol,

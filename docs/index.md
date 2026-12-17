@@ -6,7 +6,8 @@
 
 ## Installation
 
-`hompack` requires Python >= 3.12. Besides that, it only requires `numpy`.
+`hompack` requires Python >= 3.12. Besides that, it only requires `numpy`. Sparse
+Jacobians are given as `scipy.sparse` arrays, so `scipy` is needed to use them.
 
 In order to install the latest stable version from PyPI do:
 

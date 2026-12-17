@@ -1,4 +1,7 @@
-"""Ordinary differential equation method (`hompack_df_*` functions of the C API)."""
+"""Ordinary differential equation method.
+
+It uses the `hompack_df_*` and `hompack_ds_*` functions of the C API.
+"""
 
 from dataclasses import dataclass
 
@@ -43,7 +46,8 @@ def _configure(config, problem: Problem) -> None:
 
 
 SOLVER = _driver.Solver(
-    prefix="df",
+    dense_prefix="df",
+    sparse_prefix="ds",
     config_type=_Config,
     configure=_configure,
     tolerances=lambda config: (config.answer_tol, config.answer_tol),

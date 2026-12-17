@@ -30,6 +30,9 @@ class Status(enum.StrEnum):
         A function or Jacobian produced NaN or Inf that could not be avoided.
     INACCURATE
         The point at `lambda = 1` could not be located accurately.
+    LINEAR_SOLVER_FAILED
+        A sparse linear system could not be solved. If `linear_solver="iterative"` was
+        used, try `"direct"`.
     """
 
     SUCCESS = "success"
@@ -41,6 +44,7 @@ class Status(enum.StrEnum):
     CORRECTOR_FAILED = "corrector_failed"
     NONFINITE = "nonfinite"
     INACCURATE = "inaccurate"
+    LINEAR_SOLVER_FAILED = "linear_solver_failed"
 
 
 STATUS_MESSAGES: dict[Status, str] = {
@@ -55,6 +59,10 @@ STATUS_MESSAGES: dict[Status, str] = {
     ),
     Status.NONFINITE: "A function or Jacobian returned NaN or Inf.",
     Status.INACCURATE: "The point at `lambda = 1` could not be located accurately.",
+    Status.LINEAR_SOLVER_FAILED: (
+        "A sparse linear system could not be solved; if `linear_solver` is 'iterative', "
+        "try 'direct'."
+    ),
 }
 
 

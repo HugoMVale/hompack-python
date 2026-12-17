@@ -12,10 +12,12 @@ import numpy as np
 from hompack._callbacks import (
     F_FN,
     FJAC_FN,
+    FJACS_FN,
     MONITOR_FN,
     RHO_FN,
     RHOA_FN,
     RHOJAC_FN,
+    RHOJACS_FN,
     Bridge,
 )
 from hompack._native import load_library
@@ -38,6 +40,7 @@ _STATUS = {
     11: Status.STOPPED,
     12: Status.NONFINITE,
     13: Status.INACCURATE,
+    14: Status.LINEAR_SOLVER_FAILED,
 }
 
 # The `ode` method doubles an unachievable tolerance at each restart
@@ -74,10 +77,12 @@ class Solver:
 
     Parameters
     ----------
-    prefix
-        Prefix of the functions, e.g. `nf`.
+    dense_prefix
+        Prefix of the functions for dense Jacobians, e.g. `nf`.
+    sparse_prefix
+        Prefix of the functions for sparse Jacobians, e.g. `ns`.
     config_type
-        Mirror of `hompack_<prefix>_config`.
+        Mirror of `hompack_<prefix>_config`, the same for both prefixes.
     configure
         Function that fills the config with the settings of the problem and the options,
         whose fields have the names of the config.
@@ -87,20 +92,17 @@ class Solver:
         Whether `hompack_<prefix>_init_rho` takes a callback that updates the parameters.
     """
 
-    prefix: str
+    dense_prefix: str
+    sparse_prefix: str
     config_type: type
     configure: Callable[[Any, Problem], None]
     tolerances: Callable[[Any], tuple[float, float]]
     has_rhoa: bool = False
 
-    def function(self, name: str):
-        """Return the function `hompack_<prefix>_<name>`, with its prototype declared."""
-        return getattr(_declare(self), name)
-
 
 @functools.cache
-def _declare(solver: Solver) -> SimpleNamespace:
-    """Declare the prototypes of the functions of a solver."""
+def _declare(solver: Solver, sparse: bool) -> SimpleNamespace:
+    """Return the functions of a solver, by name, with their prototypes declared."""
     library = load_library()
     handle = ctypes.c_void_p
     double_p = ctypes.POINTER(ctypes.c_double)
@@ -108,7 +110,19 @@ def _declare(solver: Solver) -> SimpleNamespace:
     result_p = ctypes.POINTER(ResultStruct)
     c_int = ctypes.c_int
 
-    init_rho = [handle, c_int, c_int, RHO_FN, RHOJAC_FN]
+    if sparse:
+        prefix = solver.sparse_prefix
+        # `row_ptr`, `col_ind` and `linear_solver`
+        structure = [ctypes.POINTER(c_int), ctypes.POINTER(c_int), c_int]
+        fjac_fn, rhojac_fn = FJACS_FN, RHOJACS_FN
+    else:
+        prefix = solver.dense_prefix
+        structure = []
+        fjac_fn, rhojac_fn = FJAC_FN, RHOJAC_FN
+
+    init_f = [handle, c_int, c_int, *structure, F_FN, fjac_fn]
+    init_f += [MONITOR_FN, handle, config_p]
+    init_rho = [handle, c_int, c_int, *structure, RHO_FN, rhojac_fn]
     if solver.has_rhoa:
         init_rho.append(RHOA_FN)
     init_rho += [MONITOR_FN, handle, config_p]
@@ -117,10 +131,7 @@ def _declare(solver: Solver) -> SimpleNamespace:
         "create": (handle, []),
         "destroy": (None, [handle]),
         "config_defaults": (None, [config_p]),
-        "init_f": (
-            c_int,
-            [handle, c_int, c_int, F_FN, FJAC_FN, MONITOR_FN, handle, config_p],
-        ),
+        "init_f": (c_int, init_f),
         "init_rho": (c_int, init_rho),
         "solve": (c_int, [handle, double_p, double_p, double_p, result_p]),
         "restart": (c_int, [handle, double_p, result_p]),
@@ -128,16 +139,16 @@ def _declare(solver: Solver) -> SimpleNamespace:
     }
     functions = SimpleNamespace()
     for name, (restype, argtypes) in prototypes.items():
-        function = getattr(library, f"hompack_{solver.prefix}_{name}")
+        function = getattr(library, f"hompack_{prefix}_{name}")
         function.restype = restype
         function.argtypes = argtypes
         setattr(functions, name, function)
     return functions
 
 
-def _error(solver: Solver, handle: int, code: int) -> Exception:
+def _error(api: SimpleNamespace, handle: int, code: int) -> Exception:
     """Build the exception for a status code that is not a numerical outcome."""
-    message = solver.function("message")(handle).decode(errors="replace")
+    message = api.message(handle).decode(errors="replace")
     if code == _INPUT_ERROR:
         return ValueError(message)
     if code == _MEMORY_ERROR:
@@ -155,10 +166,10 @@ def configure_rtol_atol(config, problem: Problem) -> None:
         config.max_steps = problem.max_steps
 
 
-def make_config(solver: Solver, problem: Problem, options: Any):
+def make_config(solver: Solver, api: SimpleNamespace, problem: Problem, options: Any):
     """Create the config of a solve: defaults, then options, then common settings."""
     config = solver.config_type()
-    solver.function("config_defaults")(config)
+    api.config_defaults(config)
     for field in fields(options):
         value = getattr(options, field.name)
         if value is not None:
@@ -184,7 +195,9 @@ def run(solver: Solver, problem: Problem, options: Any) -> Outcome:
     Outcome
         Outcome of the solve.
     """
-    config = make_config(solver, problem, options)
+    sparsity = problem.sparsity
+    api = _declare(solver, sparsity is not None)
+    config = make_config(solver, api, problem, options)
     rtol, atol = solver.tolerances(config)
     bridge = Bridge()
     n = problem.x0.size
@@ -193,7 +206,18 @@ def run(solver: Solver, problem: Problem, options: Any) -> Outcome:
     double_p = ctypes.POINTER(ctypes.c_double)
     x_p = x.ctypes.data_as(double_p)
 
-    handle = solver.function("create")()
+    if sparsity is None:
+        structure = ()
+    else:
+        int_p = ctypes.POINTER(ctypes.c_int)
+        # The library copies the arrays
+        structure = (
+            sparsity.indptr.ctypes.data_as(int_p),
+            sparsity.indices.ctypes.data_as(int_p),
+            problem.linear_solver,
+        )
+
+    handle = api.create()
     if not handle:
         raise MemoryError("Could not create the HOMPACK solver.")
     try:
@@ -202,25 +226,39 @@ def run(solver: Solver, problem: Problem, options: Any) -> Outcome:
         if problem.kind is ProblemKind.CURVE:
             assert problem.a is not None
             function = bridge.rho(problem.function)
-            jac = bridge.rhojac(problem.jac)
+            if sparsity is None:
+                jac = bridge.rhojac(problem.jac)
+            else:
+                jac = bridge.rhojacs(problem.jac, sparsity)
             a_p = problem.a.ctypes.data_as(double_p)
-            args = [handle, n, problem.a.size, function, jac]
+            args = [handle, n, problem.a.size, *structure, function, jac]
             if solver.has_rhoa:
                 rhoa = bridge.rhoa(problem.update_a)
                 args.append(rhoa)
-            code = solver.function("init_rho")(*args, monitor, None, config)
+            code = api.init_rho(*args, monitor, None, config)
         else:
             function = bridge.f(problem.function)
-            jac = bridge.fjac(problem.jac)
+            if sparsity is None:
+                jac = bridge.fjac(problem.jac)
+            else:
+                jac = bridge.fjacs(problem.jac, sparsity)
             a_p = None
-            code = solver.function("init_f")(
-                handle, problem.kind, n, function, jac, monitor, None, config
+            code = api.init_f(
+                handle,
+                problem.kind,
+                n,
+                *structure,
+                function,
+                jac,
+                monitor,
+                None,
+                config,
             )
         if code != _SUCCESS:
-            raise _error(solver, handle, code)
+            raise _error(api, handle, code)
 
         with bridge.deferred_interrupts():
-            code = solver.function("solve")(
+            code = api.solve(
                 handle, problem.x0.ctypes.data_as(double_p), a_p, x_p, result
             )
             bridge.raise_pending()
@@ -228,13 +266,13 @@ def run(solver: Solver, problem: Problem, options: Any) -> Outcome:
             for _ in range(_MAX_RESTARTS):
                 if code != _TOL_INCREASED:
                     break
-                code = solver.function("restart")(handle, x_p, result)
+                code = api.restart(handle, x_p, result)
                 bridge.raise_pending()
 
         if code not in _STATUS:
-            raise _error(solver, handle, code)
+            raise _error(api, handle, code)
     finally:
-        solver.function("destroy")(handle)
+        api.destroy(handle)
 
     effective_rtol = max(rtol, result.rtol_min)
     effective_atol = max(atol, result.atol_min)

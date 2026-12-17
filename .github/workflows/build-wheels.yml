@@ -42,7 +42,7 @@ jobs:
           CIBW_SKIP: "*-win32 *i686 cp3??t-*"
           CIBW_BUILD_FRONTEND: build
           CIBW_BUILD_VERBOSITY: 3
-          CIBW_TEST_REQUIRES: pytest
+          CIBW_TEST_REQUIRES: pytest scipy
           CIBW_TEST_COMMAND: pytest {project}/tests
           CIBW_MANYLINUX_X86_64_IMAGE: quay.io/pypa/manylinux_2_28_x86_64
           CIBW_MUSLLINUX_X86_64_IMAGE: musllinux_1_2

@@ -1,4 +1,4 @@
-"""Normal-flow method (`hompack_nf_*` functions of the C API)."""
+"""Normal-flow method (`hompack_nf_*` and `hompack_ns_*` functions of the C API)."""
 
 from dataclasses import dataclass
 
@@ -41,7 +41,7 @@ class NormalFlowOptions:
     hmin : float, optional
         Minimum step size. Default: `(sqrt(n + 1) + 4)*eps`.
     hmax : float, optional
-        Maximum step size. Default: 1.
+        Maximum step size. Default: `max(1, 0.1*sqrt(n))`.
     bmin : float, optional
         Minimum step-size reduction factor, at most 1. Default: 0.1.
     bmax : float, optional
@@ -67,7 +67,8 @@ class NormalFlowOptions:
 
 
 SOLVER = _driver.Solver(
-    prefix="nf",
+    dense_prefix="nf",
+    sparse_prefix="ns",
     config_type=_Config,
     configure=_driver.configure_rtol_atol,
     tolerances=lambda config: (config.answer_rtol, config.answer_atol),

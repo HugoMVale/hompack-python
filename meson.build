@@ -71,6 +71,7 @@ python.install_sources(
     'src/hompack/_quasi_newton.py',
     'src/hompack/_result.py',
     'src/hompack/_solve.py',
+    'src/hompack/_sparse.py',
     'src/hompack/py.typed',
   ],
   subdir: 'hompack',
