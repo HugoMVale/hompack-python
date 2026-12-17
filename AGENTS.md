@@ -6,6 +6,10 @@
 - `tests/` contains the Python test suite.
 - Each solution method has its own module (e.g. `_normal_flow.py`) and is registered in
   `_METHODS` and `Method` in `_solve.py`. Public result types are common to all methods.
+- Dense and sparse Jacobians are not separate methods: each method has a HOMPACK solver for
+  both (e.g. `nf` and `ns`), and `jac_sparsity` selects which one is used.
+- SciPy is not a runtime dependency. Do not import it in `src/`; sparse matrices are
+  recognized by their interface (see `_sparse.py`).
 - New Python modules must be listed in `python.install_sources` in `meson.build`.
 - `meson.build` builds and packages the native HOMPACK shared library.
 - `subprojects/hompack/` is pulled from another repository and must not be edited here. The upstream repository is the source of truth for the Fortran implementation; make native-source changes there.

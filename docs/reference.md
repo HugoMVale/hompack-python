@@ -5,6 +5,8 @@
             - find_fixed_point
             - track_curve
             - Method
+            - LinearSolver
+            - SparseMatrix
             - Result
             - Status
             - Step

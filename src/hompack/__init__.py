@@ -15,17 +15,27 @@ from hompack._result import (
     Step,
     ToleranceWarning,
 )
-from hompack._solve import Method, Options, find_fixed_point, find_zero, track_curve
+from hompack._solve import (
+    LinearSolver,
+    Method,
+    Options,
+    find_fixed_point,
+    find_zero,
+    track_curve,
+)
+from hompack._sparse import SparseMatrix
 
 __all__ = [
     "HompackError",
     "IgnoredOptionWarning",
+    "LinearSolver",
     "Method",
     "NormalFlowOptions",
     "OdeOptions",
     "Options",
     "QuasiNewtonOptions",
     "Result",
+    "SparseMatrix",
     "Status",
     "Step",
     "ToleranceWarning",

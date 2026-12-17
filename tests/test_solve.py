@@ -90,6 +90,25 @@ def test_jacobian_is_not_transposed(method):
     np.testing.assert_allclose(result.x, 1.0)
 
 
+def test_curve_jacobian_layout(method):
+    """Follow the same path with a non-symmetric Jacobian as with finite differences."""
+    matrix = np.array([[2.0, 5.0], [0.0, 1.0]])
+    slope = np.array([3.0, -1.0])
+
+    def curve(a, lambda_, x):
+        return matrix @ (x - a) + lambda_**2 * slope
+
+    def jac(a, lambda_, x):
+        return 2 * lambda_ * slope, matrix
+
+    x0 = [1.0, 2.0]
+    exact = hompack.track_curve(curve, x0, x0, jac=jac, method=method)
+    approximate = hompack.track_curve(curve, x0, x0, method=method)
+    assert exact.success
+    np.testing.assert_allclose(exact.x, x0 - np.linalg.solve(matrix, slope), rtol=1e-6)
+    np.testing.assert_allclose(exact.arc_length, approximate.arc_length, rtol=1e-5)
+
+
 def test_scalar_and_list_values():
     """Accept a scalar `x0` and lists as return values."""
     result = hompack.find_zero(lambda x: [x[0] - 2], 0, jac=lambda x: [[1]])
@@ -231,6 +250,22 @@ def test_invalid_return_values(f, jac, error, match):
     """Reject return values of the wrong shape or type."""
     with pytest.raises(error, match=match):
         hompack.find_zero(f, [1.0, 2.0], jac=jac)
+
+
+@pytest.mark.parametrize(
+    ("value", "error", "match"),
+    [
+        (np.zeros((2, 3)), TypeError, r"tuple `\(drho_dlambda, drho_dx\)`"),
+        ((np.zeros(2),), TypeError, r"tuple `\(drho_dlambda, drho_dx\)`"),
+        ((np.zeros((2, 1)), np.eye(2)), ValueError, r"`drho_dlambda` with shape \(2,\)"),
+        ((np.zeros(2), np.eye(3)), ValueError, r"`drho_dx` with shape \(2, 2\)"),
+        ((np.zeros(2), 1j * np.eye(2)), TypeError, "`drho_dx` with real values"),
+    ],
+)
+def test_invalid_curve_jacobian(value, error, match):
+    """Reject invalid return values of the Jacobian of a curve."""
+    with pytest.raises(error, match=match):
+        hompack.track_curve(rho, [1.0, 1.0], [1.0, 2.0], jac=lambda a, lambda_, x: value)
 
 
 @pytest.mark.parametrize(

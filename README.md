@@ -10,6 +10,8 @@ This Python package provides bindings to the Fortran library [hompack](https://g
 
 ![Homotopy Map for CSTR](https://raw.githubusercontent.com/HugoMVale/hompack-python/main/docs/examples/homotopy-map-cstr.svg)
 
+The Jacobian can be dense or, for large problems, a [SciPy](https://docs.scipy.org/doc/scipy/reference/sparse.html) sparse array. It is optional: if omitted, it is approximated by finite differences.
+
 ## Installation
 
 Install the package via `pip`:

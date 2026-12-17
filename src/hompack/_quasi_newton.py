@@ -1,4 +1,7 @@
-"""Quasi-Newton method with augmented Jacobian matrix (`hompack_qf_*` functions)."""
+"""Quasi-Newton method with augmented Jacobian matrix.
+
+It uses the `hompack_qf_*` and `hompack_qs_*` functions of the C API.
+"""
 
 from dataclasses import dataclass
 
@@ -32,7 +35,7 @@ class QuasiNewtonOptions:
     hmin : float, optional
         Minimum step size. Default: `(sqrt(n + 1) + 4)*eps`.
     hmax : float, optional
-        Maximum step size. Default: 1.
+        Maximum step size. Default: `max(1, 0.1*sqrt(n))`.
     bmin : float, optional
         Minimum step-size reduction factor, at most 1. Default: 0.1.
     bmax : float, optional
@@ -51,7 +54,8 @@ class QuasiNewtonOptions:
 
 
 SOLVER = _driver.Solver(
-    prefix="qf",
+    dense_prefix="qf",
+    sparse_prefix="qs",
     config_type=_Config,
     configure=_driver.configure_rtol_atol,
     tolerances=lambda config: (config.answer_rtol, config.answer_atol),

@@ -25,7 +25,4 @@ def rho(a, lambda_, x):
 
 def rho_jac(a, lambda_, x):
     """Jacobian of `rho` with respect to `(lambda_, x)`."""
-    jac = np.zeros((x.size, x.size + 1))
-    jac[:, 0] = -a[1]
-    jac[:, 1:] = np.eye(x.size)
-    return jac
+    return np.full(x.size, -a[1]), np.eye(x.size)

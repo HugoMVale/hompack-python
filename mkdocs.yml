@@ -131,4 +131,5 @@ nav:
   - Examples:
       - Finding a zero: examples/find-zero.ipynb
       - Tracking a homotopy map: examples/homotopy-map.ipynb
+      - Sparse Jacobians: examples/sparse-jacobian.ipynb
   - API Reference: reference.md

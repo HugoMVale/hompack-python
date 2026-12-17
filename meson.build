@@ -1,7 +1,7 @@
 project(
   'hompack',
   ['fortran'],
-  version : '0.2.0',
+  version : '0.3.0',
   meson_version: '>=1.5.0',
   default_options: [
     'buildtype=release',
@@ -71,6 +71,7 @@ python.install_sources(
     'src/hompack/_quasi_newton.py',
     'src/hompack/_result.py',
     'src/hompack/_solve.py',
+    'src/hompack/_sparse.py',
     'src/hompack/py.typed',
   ],
   subdir: 'hompack',
